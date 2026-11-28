@@ -10,6 +10,8 @@ var settings_open := false
 var settings_player := -1
 var settings_return_notice := ""
 var error := ""
+var pending_virtual_choice := -1
+var virtual_unlocked_player := -1
 var drafts: Array = []
 var virtual_draft := {}
 var manager_pins := {}
@@ -31,6 +33,8 @@ func select_player(index: int) -> bool:
 	if settings_open or session.phase != "BETTING" or not session.valid_player(index) or session.players[index].state == "PENDING PAYOUT":
 		return reject("This player is not available for betting.")
 
+	if active_player!=index: virtual_unlocked_player=-1
+	pending_virtual_choice=-1
 	active_player = index
 	session.diagnostic_event.emit("player_selected",{"player":index})
 	if session.virtual_config.seats[index].enabled:
@@ -50,11 +54,21 @@ func open_betting() -> void:
 	if session.players[active_player].balance > 0 or session.wager_total(active_player) > 0:
 		session.set_ready(active_player,false)
 
+func after_reload(index: int) -> void:
+	if active_player==index and screen in ["inactive","virtual"]:
+		select_player(index)
 func enter_pin(pin: String) -> bool:
 	if settings_open or screen != "pin" or session.phase != "BETTING":
 		return reject("Select a player first.")
 	if not session.authorize("player_%d" % active_player,pin):
 		return reject("PIN not accepted. Try again, or ask the manager for help.")
+	if pending_virtual_choice>0:
+		if not session.set_virtual_choice(active_player,pending_virtual_choice): return reject(session.error)
+		pending_virtual_choice=-1
+		virtual_unlocked_player=active_player
+		screen="virtual"
+		error=""
+		return true
 	open_betting()
 	error = ""
 	return true
@@ -71,7 +85,13 @@ func request_out_toggle(index: int) -> bool:
 func cycle_virtual(index: int) -> bool:
 	if settings_open or session.phase!="BETTING" or not session.valid_player(index): return reject("V mode is available on the betting screen.")
 	var choice: int=(session.virtual_choice(index)+1)%(session.virtual_config.styles.size()+3)
+	if choice>0 and not session.virtual_config.account.temporary and session.access.credentials.has("player_%d" % index):
+		var unlocked: bool=active_player==index and (screen=="betting" or (screen=="virtual" and virtual_unlocked_player==index))
+		if not unlocked:
+			active_player=index; pending_virtual_choice=choice; screen="pin"
+			return true
 	if not session.set_virtual_choice(index,choice): return reject(session.error)
+	if not session.virtual_config.account.temporary and active_player==index and screen=="betting": virtual_unlocked_player=index
 	if active_player==index:
 		if choice>0: screen="virtual"
 		elif session.players[index].state in ["OUT","PENDING PAYOUT"]:
@@ -82,6 +102,7 @@ func cycle_virtual(index: int) -> bool:
 
 func back() -> void:
 	if not settings_open and screen in ["pin","start_pin","virtual","inactive"]:
+		pending_virtual_choice=-1; virtual_unlocked_player=-1
 		screen = "overview"
 		active_player = -1
 		error = ""
@@ -185,14 +206,20 @@ func finish_settings() -> bool:
 		return reject("Set a four-digit Start PIN before enabling manager-only starting.")
 	if countdown < 0 or countdown > 10:
 		return reject("Countdown must be off or between 1 and 10 seconds.")
-	# All validation precedes mutation. Identity maintenance never alters account state.
+	virtual_draft.account={"temporary":preferences.values.virtual_temporary,"starting_credits":int(preferences.values.virtual_starting_credits),"auto_reload":preferences.values.virtual_rebuy,"reload_threshold":int(preferences.values.virtual_reload_threshold),"reload_amount":int(preferences.values.virtual_rebuy_amount)}
+	var protected_seats: Array=[]
+	for i in range(8):
+		if candidate.credentials.has("player_%d" % i): protected_seats.append(i)
+	var active_pin_key: String="player_%d" % active_player
+	var active_pin_changed: bool=candidate.credentials.get(active_pin_key,{})!=session.access.credentials.get(active_pin_key,{})
+	if not session.apply_virtual_settings(virtual_draft,protected_seats): return reject(session.error)
+	# All validation precedes identity mutation.
 	for i in range(8):
 		var name: String = drafts[i].nickname.strip_edges()
 		if session.players[i].nickname != name or session.player_profiles[i] != profiles[i]:
 			session.players[i].nickname = name
 			session.record("player_identity_updated",i)
-	# Settings edits styles only. Seat ownership is controlled by the public V button.
-	session.virtual_config.styles=virtual_draft.styles.duplicate(true)
+	# Seat ownership is controlled by the public virtual button.
 	session.player_profiles = profiles
 	session.access.credentials = candidate.credentials
 	session.manager_only_start = manager_only
@@ -200,6 +227,9 @@ func finish_settings() -> bool:
 	session.record("manager_settings_updated")
 	screen = _return.screen
 	active_player = _return.player
+	if active_pin_changed:
+		virtual_unlocked_player=-1; pending_virtual_choice=-1
+		if screen=="betting" and candidate.credentials.has(active_pin_key): screen="pin"
 	if session.valid_player(active_player):
 		if session.virtual_config.seats[active_player].enabled and screen in ["betting","pin"]:
 			screen="virtual"

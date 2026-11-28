@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, hashlib, os, shutil, subprocess, sys, tarfile, tempfile, zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='0.22.0'
+VERSION='0.23.0'
 PRESETS={'windows':('Windows','windows/Horse Racing.exe','Windows-x86_64.zip'),
          'linux':('Linux','linux/horse-racing','Linux-x86_64.tar.gz'),
          'linux-arm64':('Linux ARM64','linux-arm64/horse-racing','Linux-arm64.tar.gz'),

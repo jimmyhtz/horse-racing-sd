@@ -128,7 +128,7 @@ func refresh_players() -> void:
 		box.add_theme_constant_override("separation",2)
 		card.add_child(box)
 		var banner := Banner.new()
-		banner.configure(game.player_profiles[index],"%d  %s%s" % [index+1,player.nickname," [V]" if game.virtual_config.seats[index].enabled else (" OUT" if sitting_out[index] else "")],28,13)
+		banner.configure(game.player_profiles[index],"%d  %s%s" % [index+1,player.nickname,(" ["+game.virtual_label(index)+"]"+(" OUT" if sitting_out[index] else "")) if game.virtual_config.seats[index].enabled else (" OUT" if sitting_out[index] else "")],28,13)
 		box.add_child(banner)
 		var count := LED.new()
 		count.name = "AwardCount%d" % index
@@ -146,7 +146,7 @@ func refresh_players() -> void:
 		if game.phase == "SETTLED" and not game.race_logs.is_empty() and game.race_logs.back().announced:
 			win = game.race_logs.back().accounting[index]
 		mini.configure(race_bets[index],game.available(index),win,2,true,true,prefs.get("credit_label","Credits"),prefs.get("show_totals",true))
-		if game.virtual_config.seats[index].enabled: mini.show_simulation(win,race_bets[index])
+		if game.is_temporary_virtual(index): mini.show_simulation(win,race_bets[index])
 		elif player.state == "PENDING PAYOUT": mini.show_pending(player.pending)
 		box.add_child(mini)
 		minis.append(mini)
@@ -195,7 +195,7 @@ func begin_payouts() -> void:
 	result_audio.play_result(payout_kind,prefs)
 
 func update_meter(index: int, shown: int) -> void:
-	if game.virtual_config.seats[index].enabled:
+	if game.is_temporary_virtual(index):
 		minis[index].show_simulation(shown,race_bets[index]); return
 	var credits: int = game.players[index].balance - int(awards[index]) + shown
 	minis[index].get_child(0).text = "WIN %d   CREDITS %d" % [shown,credits]

@@ -104,7 +104,7 @@ func build_player(grid: GridContainer, index: int) -> void:
 		confirmation.editable = not value)
 	box.add_child(remove)
 	var virtual_note := Label.new()
-	virtual_note.text="Use V on the betting panels for simulated play. Edit numbered styles in Virtual player styles."
+	virtual_note.text="Use V on the betting panels for computer-selected bets. Choose temporary VT or full-account V and edit styles in Virtual Players."
 	virtual_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(virtual_note)
 

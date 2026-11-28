@@ -11,11 +11,11 @@ OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Horse Racing"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "0.22.0.0"
+VIProductVersion "0.23.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Horse Racing"
 VIAddVersionKey /LANG=1033 "FileDescription" "Horse Racing Installer"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright 2026 Jim Holtz"
-VIAddVersionKey /LANG=1033 "FileVersion" "0.22.0"
+VIAddVersionKey /LANG=1033 "FileVersion" "0.23.0"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${PAYLOAD}\LICENSE"
@@ -46,7 +46,7 @@ Section "Horse Racing" SEC_GAME
   CreateShortcut "$SMPROGRAMS\Horse Racing\Quick Start.lnk" "$INSTDIR\docs\QUICK_START.html"
   CreateShortcut "$SMPROGRAMS\Horse Racing\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "DisplayName" "Horse Racing"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "DisplayVersion" "0.22.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "DisplayVersion" "0.23.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "Publisher" "Jim Holtz"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HorseRacingSD" "InstallLocation" "$INSTDIR"

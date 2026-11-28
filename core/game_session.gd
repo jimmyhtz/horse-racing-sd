@@ -1,5 +1,6 @@
 extends RefCounted
 signal diagnostic_event(kind: String, details: Dictionary)
+signal credits_adjusted(index: int, before: int, after: int)
 const VirtualPlayers = preload("res://core/virtual_players.gd")
 var virtual_config := VirtualPlayers.defaults()
 var game_id := Crypto.new().generate_random_bytes(16).hex_encode()
@@ -85,8 +86,42 @@ func wager_total(index: int) -> int:
 	return total
 
 func available(index: int) -> int:
-	if virtual_config.seats[index].enabled: return 0
+	if is_temporary_virtual(index): return 0
 	return players[index].balance - wager_total(index) if phase == "BETTING" else players[index].balance
+
+func is_temporary_virtual(index: int) -> bool:
+	return virtual_config.seats[index].enabled and virtual_config.get("account",VirtualPlayers.account_defaults()).temporary
+
+func virtual_label(index: int) -> String:
+	return "VT" if is_temporary_virtual(index) else "V"
+
+func apply_virtual_settings(config: Dictionary, protected_seats: Array=[]) -> bool:
+	if phase!="BETTING" or not VirtualPlayers.valid(config) or not VirtualPlayers.valid_account(config.get("account")):
+		return reject("Virtual player settings can change only before a race.")
+	var changed: bool=config.account.temporary!=virtual_config.account.temporary
+	if changed and not config.account.temporary:
+		for i in range(8):
+			if virtual_config.seats[i].enabled and players[i].pending>0:
+				return reject("Resolve pending cash-outs before turning Temporary off.")
+	var choices: Array=[]
+	if changed:
+		for i in range(8): choices.append(virtual_choice(i))
+		for i in range(8):
+			if choices[i]>0: set_virtual_choice(i,0)
+	virtual_config.styles=config.styles.duplicate(true)
+	virtual_config.account=config.account.duplicate()
+	if changed:
+		for i in range(8):
+			# A public simulated seat is not authorization to spend protected funds.
+			if choices[i]>0 and (config.account.temporary or (i not in protected_seats and not access.credentials.has("player_%d" % i))):
+				set_virtual_choice(i,choices[i])
+	if not config.account.temporary and config.account.auto_reload:
+		for i in range(8):
+			if virtual_config.seats[i].enabled and players[i].balance==0 and players[i].bets.is_empty():
+				virtual_config.seats[i].processed_round=-1
+		VirtualPlayers.place_bets(self)
+	record("virtual_account_settings",-1,0,virtual_config.account)
+	return true
 
 func virtual_choice(index: int) -> int:
 	var seat: Dictionary=virtual_config.seats[index]
@@ -99,16 +134,21 @@ func set_virtual_choice(index: int, choice: int) -> bool:
 	var seat: Dictionary=virtual_config.seats[index]
 	var current:=virtual_choice(index)
 	if current==choice: return true
+	if choice>0 and not virtual_config.account.temporary and players[index].pending>0:
+		return reject("Resolve this player's pending cash-out before full virtual play.")
 	_cash_requests.erase(index)
 	if choice==0:
-		var human: Dictionary=seat.human_snapshot
-		players[index].state=human.state
-		players[index].bets=human.bets.duplicate() if human.round==round_number else {}
-		if human.round!=round_number and human.state in ["BETTING","READY"]:
+		if is_temporary_virtual(index):
+			var human: Dictionary=seat.human_snapshot
+			players[index].state=human.state
+			players[index].bets=human.bets.duplicate() if human.round==round_number else {}
+			if human.round!=round_number and human.state in ["BETTING","READY"]:
+				players[index].state="BETTING" if players[index].balance>0 else "OUT"
+		else:
 			players[index].state="BETTING" if players[index].balance>0 else "OUT"
 		seat.enabled=false; seat.human_snapshot={}
 	else:
-		if not seat.enabled:
+		if not seat.enabled and virtual_config.account.temporary:
 			seat.human_snapshot={"state":players[index].state,"bets":players[index].bets.duplicate(),"round":round_number}
 		seat.enabled=true; seat.paused=false
 		seat.mode=VirtualPlayers.MODES[0] if choice<=virtual_config.styles.size() else VirtualPlayers.MODES[choice-virtual_config.styles.size()]
@@ -123,7 +163,7 @@ func last_display_win(index: int) -> int:
 		var entry: Dictionary=race_logs[i]
 		if not entry.get("announced",false) or entry.get("accounting",[]).size()!=8: continue
 		var simulated: bool=entry.get("virtual_seats",[false,false,false,false,false,false,false,false])[index]
-		if simulated==virtual_config.seats[index].enabled: return entry.accounting[index]
+		if simulated==is_temporary_virtual(index): return entry.accounting[index]
 	return 0
 
 func settlement_fits(balance: int, bets: Dictionary) -> bool:
@@ -139,7 +179,7 @@ func mutable_player(index: int) -> bool:
 
 func refresh_state(index: int) -> void:
 	if virtual_config.seats[index].enabled:
-		players[index].state="READY"
+		players[index].state="READY" if is_temporary_virtual(index) or players[index].balance>0 else "OUT"
 		return
 	if players[index].state == "PENDING PAYOUT":
 		return
@@ -150,7 +190,7 @@ func record(kind: String, player: int = -1, delta: int = 0, details: Dictionary 
 	diagnostic_event.emit(kind,audit.back())
 
 func edit_bet(index: int, pair: String, amount: Variant) -> bool:
-	if valid_player(index) and virtual_config.seats[index].enabled: return reject("V wagers are simulated and read-only.")
+	if valid_player(index) and virtual_config.seats[index].enabled: return reject("Virtual player wagers are read-only.")
 	if not mutable_player(index) or not integer(amount) or amount > 20 or not board.payouts.has(pair):
 		return reject("Bet is unavailable or invalid")
 	var old: int = players[index].bets.get(pair,0)
@@ -215,7 +255,7 @@ func start_race(seed_value: Variant, controls: Dictionary = {}) -> bool:
 	_locked_virtual.clear()
 	for i in range(8):
 		_locked_bets.append(players[i].bets.duplicate())
-		_locked_virtual.append(virtual_config.seats[i].enabled)
+		_locked_virtual.append(is_temporary_virtual(i))
 		var stake := wager_total(i)
 		if _locked_virtual[i]:
 			record("virtual_stake_displayed",i,0,{"bets":players[i].bets.duplicate(),"simulated_stake":stake})
@@ -317,10 +357,20 @@ func next_round() -> bool:
 	return true
 
 func adjust_balance(index: int, amount: Variant, operation: String, pin: String) -> bool:
-	if valid_player(index) and virtual_config.seats[index].enabled: return reject("Exit V mode before changing human credits.")
-	if not mutable_player(index) or not integer(amount) or operation not in ["add","remove","set"] or not authorize("operator",pin):
+	if not authorize("operator",pin):
 		return reject("Operator action unavailable or unauthorized")
+	if not apply_credit_adjustment(index,amount,operation,"operator_"+operation): return false
+	if virtual_config.seats[index].enabled and players[index].bets.is_empty():
+		virtual_config.seats[index].processed_round=-1
+		VirtualPlayers.place_bets(self)
+	return true
+
+func apply_credit_adjustment(index: int, amount: Variant, operation: String, kind: String) -> bool:
+	if not mutable_player(index) or not integer(amount) or operation not in ["add","remove","set"]:
+		return reject("Credit adjustment unavailable or invalid")
+	if is_temporary_virtual(index): return reject("Exit Temporary mode before changing protected human credits.")
 	var before: int = players[index].balance
+	var displayed_before: int=available(index)
 	var after: int = amount if operation == "set" else before + (amount if operation == "add" else -amount)
 	if after < wager_total(index) or after < 0 or after > MAX_BALANCE:
 		return reject("Adjustment conflicts with reserved wagers or credit limits")
@@ -329,7 +379,8 @@ func adjust_balance(index: int, amount: Variant, operation: String, pin: String)
 	players[index].balance = after
 	_cash_requests.erase(index)
 	refresh_state(index)
-	record("operator_"+operation,index,after-before,{"amount":amount})
+	record(kind,index,after-before,{"amount":amount})
+	credits_adjusted.emit(index,displayed_before,available(index))
 	return true
 
 func request_cash_out(index: int) -> bool:
@@ -406,7 +457,7 @@ func validate_state() -> String:
 			return "Invalid player balance or state"
 		if not player.get("bets") is Dictionary or not integer(player.get("pending")) or not player.get("nickname") is String:
 			return "Invalid account fields"
-		var simulated: bool=virtual_config.seats[i].enabled
+		var simulated: bool=is_temporary_virtual(i)
 		var human: Variant=virtual_config.seats[i].get("human_snapshot")
 		if not human is Dictionary: return "Missing protected human state"
 		var account_state: String=player.state
@@ -436,7 +487,7 @@ func validate_state() -> String:
 		if _locked_bets.size() != 8 or _locked_virtual.size()!=8:
 			return "Missing locked bets"
 		for i in range(8):
-			if not _locked_virtual[i] is bool or _locked_virtual[i]!=virtual_config.seats[i].enabled: return "Locked V mode mismatch"
+			if not _locked_virtual[i] is bool or _locked_virtual[i]!=is_temporary_virtual(i): return "Locked V mode mismatch"
 			if _locked_bets[i] != players[i].bets:
 				return "Locked bets mismatch"
 			var debits: Array = []
@@ -459,11 +510,11 @@ func validate_state() -> String:
 	return ""
 
 func export_data() -> Dictionary:
-	return {"schema":7,"game_id":game_id,"virtual_config":virtual_config.duplicate(true),"deck_mode":_deck_mode,"next_deck_mode":_next_deck_mode,"card_history":_card_history.duplicate(true),"players":players.duplicate(true),"phase":phase,"round":round_number,"audit":audit.duplicate(true),"race_logs":race_logs.duplicate(true),"board":board.duplicate(true),"credentials":access.credentials.duplicate(true),"locked_virtual":_locked_virtual.duplicate(),"locked_bets":_locked_bets.duplicate(true),"result":_result.duplicate(true),"rtp":_rtp,"player_profiles":player_profiles.duplicate(true),"manager_only_start":manager_only_start,"start_countdown":start_countdown,"next_rtp":_next_rtp}
+	return {"schema":8,"game_id":game_id,"virtual_config":virtual_config.duplicate(true),"deck_mode":_deck_mode,"next_deck_mode":_next_deck_mode,"card_history":_card_history.duplicate(true),"players":players.duplicate(true),"phase":phase,"round":round_number,"audit":audit.duplicate(true),"race_logs":race_logs.duplicate(true),"board":board.duplicate(true),"credentials":access.credentials.duplicate(true),"locked_virtual":_locked_virtual.duplicate(),"locked_bets":_locked_bets.duplicate(true),"result":_result.duplicate(true),"rtp":_rtp,"player_profiles":player_profiles.duplicate(true),"manager_only_start":manager_only_start,"start_countdown":start_countdown,"next_rtp":_next_rtp}
 
 func restore(data: Dictionary) -> bool:
 	var legacy_virtual: Array=[]
-	if data.get("schema") not in [1,2,3,4,5,6,7] or not data.get("players") is Array or not data.get("audit") is Array or not data.get("board") is Dictionary:
+	if data.get("schema") not in [1,2,3,4,5,6,7,8] or not data.get("players") is Array or not data.get("audit") is Array or not data.get("board") is Dictionary:
 		return reject("Unsupported or malformed saved session")
 	for key in ["race_logs","locked_bets"]:
 		if not data.get(key) is Array:
@@ -484,6 +535,8 @@ func restore(data: Dictionary) -> bool:
 		game_id=data.game_id
 		if not VirtualPlayers.valid(data.get("virtual_config")): return reject("Invalid saved virtual players")
 		virtual_config=data.virtual_config.duplicate(true)
+		if data.schema<8: virtual_config.account=VirtualPlayers.account_defaults()
+		elif not VirtualPlayers.valid_account(virtual_config.get("account")): return reject("Missing virtual account settings")
 		if data.schema<7:
 			for i in range(8):
 				legacy_virtual.append(virtual_choice(i) if not virtual_config.seats[i].paused else 0)

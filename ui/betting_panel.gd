@@ -75,20 +75,34 @@ func build_left(box: VBoxContainer) -> void:
 		return
 	if flow.screen in ["virtual","inactive"]:
 		var i: int=flow.active_player
-		box.add_child(app.label("V MODE  |  Always In and Ready" if flow.screen=="virtual" else "OUT  |  Reload credits or try V mode",22))
+		var simulated: bool=app.session.is_temporary_virtual(i)
+		box.add_child(app.label(("VT MODE  |  Temporary player" if simulated else "V MODE  |  Full player") if flow.screen=="virtual" else "OUT  |  Reload credits or try V mode",22))
 		if flow.screen=="virtual":
+			if not simulated:
+				var meters:=HBoxContainer.new(); box.add_child(meters)
+				meter(meters,"WIN",app.session.last_display_win(i),4)
+				meter(meters,app.preferences.values.credit_label.to_upper(),app.session.available(i),4)
+				meter(meters,"COINS BET",app.session.wager_total(i),3)
 			var mini := MiniBets.new()
 			mini.name="VirtualMini"
-			mini.configure(app.session.players[i].bets,0,0,2,false,true,"Credits",true)
-			mini.show_simulation(app.session.last_display_win(i),app.session.players[i].bets)
+			mini.configure(app.session.players[i].bets,app.session.available(i),app.session.last_display_win(i),2,true,true,"Credits",true)
+			if simulated: mini.show_simulation(app.session.last_display_win(i),app.session.players[i].bets)
 			box.add_child(mini)
-			box.add_child(app.label("Simulated bets and wins only. Your human credits are untouched.",16))
+			box.add_child(app.label("Simulated bets and wins only. Your human credits are untouched." if simulated else ("Waiting for a manager reload." if app.session.players[i].state=="OUT" else "Computer-selected bets use this player's credits. Ready automatically."),16))
 		var controls := HBoxContainer.new()
 		box.add_child(controls)
 		controls.add_child(virtual_button(i,true))
 		if flow.screen=="virtual":
-			var inside=app.button("IN",func(): app.toggle_player_out(i))
+			var inside=app.button("OUT" if app.session.players[i].state=="OUT" else "IN",func(): app.toggle_player_out(i))
 			inside.name="PlayerOut"; mark_in(inside,i); controls.add_child(inside)
+			var manual: Button=app.button("Manual play",func():
+				if app.session.set_virtual_choice(i,0):
+					if not flow.select_player(i): flow.back()
+					app.act(true))
+			manual.name="VirtualManualPlay"; controls.add_child(manual)
+			if not simulated:
+				var reload: Button=app.button("Reload",func(): app.protected_panel(false))
+				reload.name="VirtualReload"; controls.add_child(reload)
 		else: controls.add_child(app.button("Reload",func(): app.protected_panel(false)))
 		controls.add_child(app.button("Back",func(): flow.back(); app.show_betting()))
 		return
@@ -414,8 +428,11 @@ func build_right(box: VBoxContainer) -> void:
 		var mini := MiniBets.new()
 		mini.name = "BettingMini%d" % index
 		mini.configure(player.bets,app.session.available(index),win,5,app.preferences.values.show_last_win,player.state != "BETTING",app.preferences.values.credit_label,app.preferences.values.show_totals)
-		if app.session.virtual_config.seats[index].enabled: mini.show_simulation(win,player.bets)
+		if app.session.is_temporary_virtual(index): mini.show_simulation(win,player.bets)
 		elif player.state == "PENDING PAYOUT": mini.show_pending(player.pending)
+		elif app.reload_from.has(index) and flow.active_player!=index:
+			var before: int=app.reload_from[index]; app.reload_from.erase(index)
+			mini.animate_credits(before,app.session.available(index),win,app.session.wager_total(index))
 		content.add_child(mini)
 		var bets: Array[String] = []
 		for pair in player.bets: bets.append("%s:%d" % [pair,player.bets[pair]])
@@ -448,9 +465,10 @@ func virtual_button(index: int, large: bool) -> Button:
 	var choice: int=app.session.virtual_choice(index)
 	var count: int=app.session.virtual_config.styles.size()
 	var caption: String="V" if choice==0 else ("V %d" % choice if choice<=count else ("VR1" if choice==count+1 else "VR2"))
+	if choice>0 and app.session.is_temporary_virtual(index): caption=caption.replace("V","VT")
 	var control=app.button(caption,func(): app.cycle_virtual(index))
 	control.name="PlayerVirtual" if large else "VirtualToggle%d" % index
-	control.tooltip_text="V mode: off, styles 1-%d, VR1 (Random Fixed), VR2 (Random Each Race), off. Simulated wins do not affect credits." % count
+	control.tooltip_text="Virtual players: off, styles 1-%d, Random Fixed, Random Each Race, off. %s" % [count,"Temporary: human credits are protected." if app.session.virtual_config.account.temporary else "Full player: wagers and wins change this player's balance."]
 	control.disabled=app.blocked or flow.settings_open or app.display_phase!="BETTING"
 	Sigma.indicator(control,choice>0)
 	compact_button(control)

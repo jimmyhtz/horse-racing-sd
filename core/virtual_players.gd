@@ -18,7 +18,16 @@ static func default_styles() -> Array:
 static func defaults() -> Dictionary:
 	var seats: Array=[]
 	for i in range(8): seats.append({"enabled":false,"mode":MODES[0],"preset":i,"rebuy":false,"rebuy_credits":100,"paused":false,"processed_round":-1,"hidden_style":{},"previous_bets":{},"human_snapshot":{}})
-	return {"styles":default_styles(),"seats":seats}
+	return {"styles":default_styles(),"seats":seats,"account":account_defaults()}
+
+static func account_defaults() -> Dictionary:
+	return {"temporary":true,"starting_credits":100,"auto_reload":false,"reload_threshold":0,"reload_amount":100}
+
+static func valid_account(account: Variant) -> bool:
+	if not account is Dictionary or not account.get("temporary") is bool or not account.get("auto_reload") is bool: return false
+	for key in ["starting_credits","reload_threshold","reload_amount"]:
+		if not account.get(key) is int or account[key]<0 or account[key]>10000: return false
+	return account.reload_amount>0
 
 static func valid_style(style: Variant) -> bool:
 	if not style is Dictionary: return false
@@ -29,6 +38,7 @@ static func valid_style(style: Variant) -> bool:
 
 static func valid(config: Variant) -> bool:
 	if not config is Dictionary or not config.get("styles") is Array or config.styles.size()!=10 or not config.get("seats") is Array or config.seats.size()!=8: return false
+	if config.has("account") and not valid_account(config.account): return false
 	for style in config.styles:
 		if not valid_style(style): return false
 	for seat in config.seats:
@@ -38,6 +48,7 @@ static func valid(config: Variant) -> bool:
 		if seat.get("mode") not in MODES or not seat.get("preset") is int or seat.preset<0 or seat.preset>=10: return false
 		if not seat.get("rebuy_credits") is int or seat.rebuy_credits<1 or seat.rebuy_credits>10000: return false
 		if not seat.get("processed_round") is int or seat.processed_round< -1: return false
+		if seat.has("reloaded_round") and (not seat.reloaded_round is int or seat.reloaded_round< -1): return false
 		if not seat.get("hidden_style") is Dictionary or (not seat.hidden_style.is_empty() and not valid_style(seat.hidden_style)): return false
 		if not seat.get("previous_bets") is Dictionary: return false
 		for pair in seat.previous_bets:
@@ -56,7 +67,7 @@ static func random_style(rng: RandomNumberGenerator) -> Dictionary:
 static func plan(payouts: Dictionary, maximum_total: int, style: Dictionary, previous: Dictionary, last_pair: String, rng: RandomNumberGenerator) -> Dictionary:
 	# Only public information is accepted here. No seed, probability table or future result.
 	if maximum_total<=0 or float(style.appetite)<=0: return {}
-	# This is a simulated stake ceiling, never a player's balance.
+	# Caller supplies a simulation ceiling or the full player's available bankroll.
 	var limit := mini(200,maximum_total)
 	var budget := mini(limit,maxi(1,roundi(limit*float(style.appetite)*lerpf(1.0,rng.randf_range(0.4,1.6),float(style.variation)))))
 	if budget<=0: return {}
@@ -96,9 +107,18 @@ static func place_bets(session: RefCounted, generator: RandomNumberGenerator=nul
 		var seat: Dictionary=session.virtual_config.seats[i]
 		if not seat.enabled or seat.processed_round==session.round_number: continue
 		seat.processed_round=session.round_number
+		var simulated: bool=session.is_temporary_virtual(i)
+		if not simulated:
+			var account: Dictionary=session.virtual_config.account
+			if account.auto_reload and session.players[i].balance<=account.reload_threshold and seat.get("reloaded_round",-1)!=session.round_number:
+				if session.apply_credit_adjustment(i,account.reload_amount,"add","virtual_auto_reload"):
+					seat["reloaded_round"]=session.round_number
 		if seat.mode==MODES[2] or (seat.mode==MODES[1] and seat.hidden_style.is_empty()): seat.hidden_style=random_style(rng)
 		var style: Dictionary=session.virtual_config.styles[seat.preset] if seat.mode==MODES[0] else seat.hidden_style
-		session.players[i].bets=plan(session.board.payouts,200,style,seat.previous_bets,last_pair,rng)
+		var bankroll: int=200 if simulated else session.players[i].balance
+		var bets: Dictionary=plan(session.board.payouts,bankroll,style,seat.previous_bets,last_pair,rng)
+		if not simulated and not session.settlement_fits(bankroll,bets): bets={}
+		session.players[i].bets=bets
 		seat.previous_bets=session.players[i].bets.duplicate()
-		session.players[i].state="READY"
+		session.players[i].state="READY" if simulated or bankroll>0 else "OUT"
 		session.record("virtual_bets_prepared",i,0,{"mode":seat.mode,"preset":seat.preset+1,"bets":session.players[i].bets})

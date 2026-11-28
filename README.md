@@ -14,15 +14,16 @@ Download the package for your computer from [Releases](https://github.com/jimmyh
 | Linux, Intel or AMD | Linux-x86_64.tar.gz | Extract, run ./horse-racing or ./install.sh for a user-menu shortcut. |
 | Linux, ARM64 | Linux-arm64.tar.gz | Same steps on an ARM64 Linux desktop. |
 
-The first public version is a prerelease. Windows is the primary locally tested platform. The native CI checks cover parsing, help, and packaged startup where a runner is available. A complete interactive and audio test on macOS and Linux still needs community testing. The Windows installer is unsigned. Operating systems may show an unidentified-publisher prompt. Do not disable system protections. Read the release notes and use only downloads from this repository.
+The public version is a prerelease. Windows is the primary locally tested platform. The native CI checks cover parsing, help, and packaged startup where a runner is available. A complete interactive and audio test on macOS and Linux still needs community testing. The Windows installer is unsigned. Operating systems may show an unidentified-publisher prompt. Do not disable system protections. Read the release notes and use only downloads from this repository.
 
 Start with the [online Quick Start](https://jimmyhtz.github.io/horse-racing-sd/QUICK_START.html), or press **F1** in the game. Each Settings page and setting has context-sensitive help. The [full manual](https://jimmyhtz.github.io/horse-racing-sd/USER_MANUAL.html) and quick start are also available offline beside the installed game.
 
 ## What is included
 
 - One real player is active initially. Select another player to join, or cycle V mode for virtual opponents.
+- Temporary virtual players (VT) protect the human balance. In Settings > Virtual Players, turn Temporary off for full V accounts that spend credits, retain winnings and use the usual reload controls. Automatic reload is optional and off by default.
 - Two announcers use installed system voices. Windows stages a local speech worker to produce measured speech clips. macOS and Linux use system speech; available voices differ by computer. Linux speech may require Speech Dispatcher and a compatible voice package.
-- Settings apply immediately. Profiles save presentation preferences; saved games include the game state and its settings. Revert returns to the settings from when that visit began.
+- Most settings apply immediately; player, PIN and virtual-account edits apply on Return to Game. Profiles save preferences; saved games include the game state and its settings. Revert returns to the settings from when that visit began.
 - Race Control changes the race presentation while preserving the modeled finish order and chances. Replay travel and duration do not decide whether a close second/third finish qualifies.
 - Credits are game counters. This is entertainment software, not a certified real-money gambling system.
 

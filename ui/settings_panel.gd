@@ -78,7 +78,7 @@ func build() -> void:
 	# Autowrap needs a width before the dialog's first minimum-size negotiation.
 	# Otherwise the one-character-wide initial label can expand the whole window.
 	note.custom_minimum_size.x=800
-	note.text = "Changes apply immediately. Player and PIN edits apply on Return to Game. Planned controls are dimmed."
+	note.text = "Player, PIN and virtual-account edits apply on Return to Game. Other changes apply immediately. Planned controls are dimmed."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	container.add_child(note)
 	search = LineEdit.new()
@@ -115,11 +115,11 @@ func build() -> void:
 		build_manager(special_page("Manager PINs"))
 	build_profiles(special_page("Saved profiles"))
 	if flow!=null:
-		var virtual_page := special_page("Virtual player styles")
+		var virtual_page := special_page("Virtual Players")
 		var virtual_editor := preload("res://ui/virtual_settings.gd").new()
 		virtual_page.add_child(virtual_editor)
 		virtual_editor.configure(flow)
-		virtual_page.add_child(action_button("Help with virtual styles", func(): request_help("Virtual player styles")))
+		virtual_page.add_child(action_button("Help with Virtual Players", func(): request_help("Virtual Players")))
 	var categories := {}
 	for item in preferences.catalog:
 		if flow!=null and item.category in ["Virtual players","Virtual style factors"]: continue
@@ -524,6 +524,7 @@ func build_manager(list: VBoxContainer) -> void:
 		list.add_child(second)
 
 func implemented(key: String) -> bool:
+	if key in ["virtual_temporary","virtual_starting_credits","virtual_reload_threshold","virtual_rebuy","virtual_rebuy_amount"]: return true
 	if key in ["race_spread","race_lead_changes","replay_lengths","bell_seconds","photo_frequency"]: return true
 	if personality_key(key) or key in ["replay_seconds","nose_guides","guide_opacity","unlimited_profiles"]: return true
 	if key in ["start_signal","start_signal_volume"]: return true

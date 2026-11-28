@@ -112,6 +112,9 @@ func _init() -> void:
 	add("Logging","anomaly_traces","Keep anomalous race traces","bool",true)
 	add("Logging","camera_events","Log significant camera events","bool",true)
 	add("Logging","announcer_events","Log announcer events","bool",true)
+	add("Virtual players","virtual_temporary","Temporary","bool",true)
+	add("Virtual players","virtual_starting_credits","Starting credits for new games","number",100,[0,10000,1])
+	add("Virtual players","virtual_reload_threshold","Reload at or below credits","number",0,[0,10000,1])
 	var additions: Array = [
 		["Audio","hoof_enabled","Hoofbeat sound","bool",true,[]],
 		["Audio","hoof_volume","Hoofbeat volume","number",0.55,[0.0,1.0,0.05]],
@@ -147,8 +150,8 @@ func _init() -> void:
 		["Wager types","enable_full_order","Exact full five-horse order","bool",false,[]],
 		["Virtual players","virtual_enabled","Allow virtual players","bool",false,[]],
 		["Virtual players","virtual_style","Private numbered betting-style preset","choice","Style 2",["Style 1","Style 2","Style 3","Style 4","Style 5","Style 6","Style 7","Style 8","Style 9","Style 10"]],
-		["Virtual players","virtual_rebuy","Automatic virtual-player rebuy","bool",true,[]],
-		["Virtual players","virtual_rebuy_amount","Virtual rebuy credits","number",100,[1,10000,1]],
+		["Virtual players","virtual_rebuy","Automatic reload","bool",false,[]],
+		["Virtual players","virtual_rebuy_amount","Reload amount","number",100,[1,10000,1]],
 		["Virtual style factors","virtual_appetite","Betting appetite","number",0.3,[0.0,1.0,0.05]],
 		["Virtual style factors","virtual_risk","Longshot preference","number",0.3,[0.0,1.0,0.05]],
 		["Virtual style factors","virtual_spread","Spread across combinations","number",0.5,[0.0,1.0,0.05]],
@@ -247,10 +250,15 @@ func valid_values(candidate: Dictionary) -> bool:
 	return true
 
 func export_data() -> Dictionary:
-	return {"schema":10,"values":values.duplicate(true),"profiles":profiles.duplicate(true)}
+	return {"schema":11,"values":values.duplicate(true),"profiles":profiles.duplicate(true)}
 
 func migrate_values(candidate: Dictionary, schema: int, current_game: bool=false) -> Dictionary:
 	var result := candidate.duplicate(true)
+	if schema<=10:
+		result["virtual_temporary"]=true
+		result["virtual_starting_credits"]=100
+		result["virtual_reload_threshold"]=0
+		result["virtual_rebuy"]=false
 	if schema <= 5 and result.get("photo_threshold",2.0)==2.0: result["photo_threshold"]=10.0
 	if schema <= 4:
 		result.erase("replay_events")
@@ -296,7 +304,7 @@ func migrate_values(candidate: Dictionary, schema: int, current_game: bool=false
 	return result
 
 func restore(data: Dictionary) -> bool:
-	if data.get("schema") not in [1,2,3,4,5,6,7,8,9,10] or not data.get("values") is Dictionary or not data.get("profiles") is Dictionary:
+	if data.get("schema") not in [1,2,3,4,5,6,7,8,9,10,11] or not data.get("values") is Dictionary or not data.get("profiles") is Dictionary:
 		return false
 	var restored_values := migrate_values(data.values,data.schema,true)
 	var restored_profiles := {}
@@ -329,10 +337,10 @@ func delete_profile(profile_name: String) -> bool:
 func export_profile(profile_name: String) -> Dictionary:
 	if not profiles.has(profile_name):
 		return {}
-	return {"schema":10,"values":profiles[profile_name].duplicate(true)}
+	return {"schema":11,"values":profiles[profile_name].duplicate(true)}
 
 func import_profile(profile_name: String, data: Dictionary) -> bool:
-	if not valid_profile_name(profile_name) or data.get("schema") not in [1,2,3,4,5,6,7,8,9,10] or data.size() != 2 or not data.get("values") is Dictionary:
+	if not valid_profile_name(profile_name) or data.get("schema") not in [1,2,3,4,5,6,7,8,9,10,11] or data.size() != 2 or not data.get("values") is Dictionary:
 		return false
 	var imported := migrate_values(data.values,data.schema)
 	if not valid_values(imported):

@@ -12,12 +12,16 @@ static func from_current(current: RefCounted, preferences: RefCounted) -> Dictio
 	fresh.manager_only_start=current.manager_only_start
 	fresh.start_countdown=current.start_countdown
 	fresh.virtual_config.styles=current.virtual_config.styles.duplicate(true)
+	fresh.virtual_config.account=current.virtual_config.account.duplicate()
 	for i in range(8):
 		fresh.players[i].nickname=current.players[i].nickname
 		var previous_state: String=current.players[i].state
-		if current.virtual_choice(i)>0: previous_state=current.virtual_config.seats[i].human_snapshot.state
+		if current.is_temporary_virtual(i): previous_state=current.virtual_config.seats[i].human_snapshot.state
 		fresh.players[i].state="BETTING" if previous_state in ["BETTING","READY"] else "OUT"
-		if current.virtual_choice(i)>0: fresh.set_virtual_choice(i,current.virtual_choice(i))
+		if current.virtual_choice(i)>0:
+			if not fresh.virtual_config.account.temporary:
+				fresh.apply_credit_adjustment(i,fresh.virtual_config.account.starting_credits,"set","virtual_starting_credits")
+			fresh.set_virtual_choice(i,current.virtual_choice(i))
 	var settings=preload("res://core/game_settings.gd").new()
 	if not settings.restore(preferences.export_data()): return {"ok":false,"error":"Current settings could not be copied."}
 	var invalid: String=fresh.validate_state()

@@ -1,4 +1,4 @@
-# Building Horse Racing 0.22.0
+# Building Horse Racing 0.23.0
 
 Use the standard Godot 4.7.2 editor, Python 3.11 or newer, and official matching export templates. No Python runtime or Godot editor is required by people installing a release. Build tooling downloads no private data and does not use saved games.
 

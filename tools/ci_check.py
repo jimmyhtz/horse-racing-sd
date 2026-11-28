@@ -30,7 +30,7 @@ def main():
     env=os.environ.copy()
     for variable,folder in [('APPDATA','appdata'),('LOCALAPPDATA','localdata'),('XDG_DATA_HOME','data'),('XDG_CONFIG_HOME','config'),('XDG_CACHE_HOME','cache')]:env[variable]=str(BASE/'test-runtime'/folder)
     run([godot,'--headless','--path',ROOT,'--editor','--import'],env)
-    for test in ['help_release_tests','settings_layout_tests','support_20_tests']:
+    for test in ['help_release_tests','settings_layout_tests','support_20_tests','full_virtual_tests','full_virtual_ui_tests','full_virtual_panel_tests','virtual_16_tests','player_flow_tests','game_library_20_tests','payout_account_regression']:
         run([godot,'--headless','--path',ROOT,'--script',f'tests/{test}.gd'],env)
     run([sys.executable,'tools/build_help.py','--check'],env)
     run([sys.executable,'tools/prepare_templates.py'],env)
@@ -40,7 +40,7 @@ def main():
     elif host=='Linux':
         executable=ROOT/'dist/linux/horse-racing';executable.chmod(0o755)
     else:
-        package=ROOT/'dist/Horse-Racing-0.22.0-macOS-universal.zip'
+        package=ROOT/'dist/Horse-Racing-0.23.0-macOS-universal.zip'
         with zipfile.ZipFile(package) as z:
             z.extractall(BASE/'native-app')
             for item in z.infolist():

@@ -8,7 +8,12 @@ func save(session: RefCounted, settings: RefCounted, path: String) -> bool:
 	if not invalid.is_empty():
 		error = invalid
 		return false
-	var bytes := var_to_bytes({"session":session.export_data(),"settings":settings.export_data()})
+	var settings_data: Dictionary=settings.export_data()
+	# Account edits wait for Return to Game. Autosaves must describe active accounting,
+	# while explicitly saved named profiles may retain the manager's draft choices.
+	var keys: Dictionary={"virtual_temporary":"temporary","virtual_starting_credits":"starting_credits","virtual_rebuy":"auto_reload","virtual_reload_threshold":"reload_threshold","virtual_rebuy_amount":"reload_amount"}
+	for key in keys: settings_data.values[key]=session.virtual_config.account[keys[key]]
+	var bytes := var_to_bytes({"session":session.export_data(),"settings":settings_data})
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(bytes)

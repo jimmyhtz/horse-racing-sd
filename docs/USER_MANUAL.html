@@ -40,7 +40,7 @@ article { margin-block-end: 1.5rem; }
 <li><a href="#announcers">Announcers and subtitles</a></li>
 <li><a href="#audio">Sounds and the start signal</a></li>
 <li><a href="#display">Display, camera and accessibility</a></li>
-<li><a href="#virtual">Virtual players and numbered styles</a></li>
+<li><a href="#virtual">Virtual Players: temporary or full accounts</a></li>
 <li><a href="#virtual-factors">Working numbered-style controls</a></li>
 <li><a href="#status">SD mode and planned features</a></li>
 <li><a href="#logs">Local diagnostics</a></li>
@@ -129,11 +129,13 @@ article { margin-block-end: 1.5rem; }
 <p>Frame rate, synchronization and unfocused frame rate affect rendering load and smoothness. They do not change the recorded race.</p>
 </section>
 <section id="virtual">
-<h2>Virtual players and numbered styles</h2>
-<p>On the betting screen, use a seat&#x27;s V control to cycle through numbered styles and the two random modes, then back to human control. A virtual seat marks itself Ready and has no credit account. Its bets are simulated and do not use the human seat&#x27;s credits.</p>
-<p>In Virtual player styles, select a seat and edit its selected numbered style. Each of the ten styles is shared by the seats that select it. Restore a numbered style with Return Style to defaults. Apply these edits on Return to Game.</p>
-<p>Random Style: Fixed keeps its hidden personality while the mode is selected. Random Style: Each Race draws a fresh hidden personality for each race. Hidden personalities cannot be edited. The virtual player can choose no tickets if the style has zero appetite or no displayed payoff is in range, but it does not sit out automatically.</p>
-<p>The styles use the public card, the seat&#x27;s prior selections and the last public winner. They cannot see a future result. There is no rebuy or balance-fraction control for the simulated virtual seats.</p>
+<h2>Virtual Players: temporary or full accounts</h2>
+<p>In Settings &gt; Virtual Players, Temporary starts on. Temporary seats are marked VT. Their bets and wins are simulated, and the human seat&#x27;s credits are protected. Turn Temporary off for full virtual players, marked V, whose bets spend credits and whose winnings are added to their balance. This choice applies to all virtual seats in the game.</p>
+<p>Use a seat&#x27;s V control on either betting panel to cycle through the ten numbered styles, Random Fixed and Random Each Race. An active virtual player is automatically Ready. Use Manual play to return to human control, or OUT to stop playing. Full players retain their credits and current bets when a human takes over. If a player PIN is set, choosing full automatic betting requires that PIN just like placing manual bets. When switching the game from VT to V, PIN-protected seats return to manual control until the player authorizes automatic betting.</p>
+<p>The full-account options are starting credits for new games, automatic reload, the credit threshold for reloading and the amount added. Existing players keep their current credits when switching modes. Starting credits are applied only to full virtual seats in a new game. Repeated mode changes never grant starting credits again.</p>
+<p>Full players cannot bet more credits than they have. Without automatic reload, a player with no credits sits OUT until the manager uses the normal Reload action. Reload uses the same authorization, credit adjustment and count-up as a human player. Automatic reload uses that same accounting, once per race when the total credit balance is at or below the chosen threshold before new bets are prepared. Reserved bets do not trigger another reload. A reload adds the chosen amount rather than topping up to a target balance.</p>
+<p>Select a seat and edit its numbered style here. Each of the ten styles is shared by the seats that select it. Return Style to defaults resets only that style. Account and style changes take effect on Return to Game, before racing; they cannot change a race already underway. Game saves retain account balances and mode, while settings profiles retain the account options.</p>
+<p>Random Fixed keeps its hidden personality while selected. Random Each Race draws a fresh hidden personality for each race. Hidden personalities cannot be edited. A style can select no bets if its appetite is zero or no payoff fits its preferred range. Styles use only the public card, prior selections and the last public winning pair. They cannot see a future result.</p>
 </section>
 <section id="virtual-factors">
 <h2>Working numbered-style controls</h2>
@@ -143,8 +145,8 @@ article { margin-block-end: 1.5rem; }
 </section>
 <section id="status">
 <h2>SD mode and planned features</h2>
-<p>Horse Racing 0.22.0 uses SD mode and quinella wagering. Live Track, Off-Track TV and other wager types are shown as Planned and cannot be selected.</p>
-<p>Some planned fields have an active equivalent elsewhere. Use Save Game and Load Game for named games, the Announcers page to test voices, and the betting-panel V control and Virtual player styles page for simulated players.</p>
+<p>Horse Racing 0.23.0 uses SD mode and quinella wagering. Live Track, Off-Track TV and other wager types are shown as Planned and cannot be selected.</p>
+<p>Some planned fields have an active equivalent elsewhere. Use Save Game and Load Game for named games, the Announcers page to test voices, and the betting-panel V control and Virtual Players page for simulated players.</p>
 </section>
 <section id="logs">
 <h2>Local diagnostics</h2>
@@ -946,23 +948,38 @@ article { margin-block-end: 1.5rem; }
 <section><h3>Virtual players</h3>
 <ul class="setting-links"><li><a href="#setting-virtual_enabled">Allow virtual players</a></li>
 <li><a href="#setting-virtual_style">Private numbered betting-style preset</a></li>
-<li><a href="#setting-virtual_rebuy">Automatic virtual-player rebuy</a></li>
-<li><a href="#setting-virtual_rebuy_amount">Virtual rebuy credits</a></li></ul>
+<li><a href="#setting-virtual_rebuy">Automatic reload</a></li>
+<li><a href="#setting-virtual_rebuy_amount">Reload amount</a></li>
+<li><a href="#setting-virtual_temporary">Temporary</a></li>
+<li><a href="#setting-virtual_starting_credits">Starting credits for new games</a></li>
+<li><a href="#setting-virtual_reload_threshold">Reload at or below credits</a></li></ul>
 <article id="setting-virtual_enabled">
 <h4>Allow virtual players <span class="planned">(Planned)</span></h4>
 <p>Planned. This control is disabled and does nothing in this release. Use the working V control on a player seat.</p>
 </article>
 <article id="setting-virtual_style">
 <h4>Private numbered betting-style preset <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use V on a seat to choose its style and Virtual player styles to edit the numbered styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use V on a seat to choose its style and Virtual Players to edit the numbered styles.</p>
 </article>
 <article id="setting-virtual_rebuy">
-<h4>Automatic virtual-player rebuy <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Virtual seats have no credit accounts.</p>
+<h4>Automatic reload</h4>
+<p>Available when Temporary is off. Adds the configured Reload amount before a full virtual player&#x27;s new bets when its total balance is at or below the threshold. Each seat can receive only one automatic reload per race, even if you change its style. Off by default: a busted player waits for a normal manager reload. Automatic reload never applies to VT simulated play.</p>
 </article>
 <article id="setting-virtual_rebuy_amount">
-<h4>Virtual rebuy credits <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Virtual seats have no credit accounts.</p>
+<h4>Reload amount</h4>
+<p>The number of credits added by each automatic reload in full V mode. This is an addition, not the final balance. Choose 1 to 10,000 credits. Manual Reload continues to let the manager choose its own amount and uses the same account sequence.</p>
+</article>
+<article id="setting-virtual_temporary">
+<h4>Temporary</h4>
+<p>On by default. VT simulates bets and wins without spending the human&#x27;s credits. Off enables full V accounts with real credit bookkeeping and exposes their starting-credit and reload options. The choice applies to every virtual seat. Existing balances are preserved when changing modes. Resolve pending cash-outs before switching a temporary seat to full-account play.</p>
+</article>
+<article id="setting-virtual_starting_credits">
+<h4>Starting credits for new games</h4>
+<p>Credits assigned to seats already selected as full virtual players when the manager starts a new game. Existing games, loading a save and switching between human and virtual control never receive this amount again. Human seats retain their ordinary new-game starting balance. Zero is allowed; that player waits for reload unless automatic reload is enabled.</p>
+</article>
+<article id="setting-virtual_reload_threshold">
+<h4>Reload at or below credits</h4>
+<p>In full V mode with Automatic reload on, compare this threshold with the total balance before preparing bets. If the balance is at or below it, add the Reload amount, once per seat per race. Zero means reload when bust. A positive number permits an earlier reload; reserved wagers do not reduce this threshold balance.</p>
 </article>
 </section>
 <section><h3>Virtual style factors</h3>
@@ -981,23 +998,23 @@ article { margin-block-end: 1.5rem; }
 <li><a href="#setting-virtual_reset_style">Restore selected style defaults</a></li></ul>
 <article id="setting-virtual_appetite">
 <h4>Betting appetite <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_risk">
 <h4>Longshot preference <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_spread">
 <h4>Spread across combinations <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_randomness">
 <h4>Random choice strength <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_variation">
 <h4>Race-to-race variation <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_sit_out">
 <h4>Chance of sitting out <span class="planned">(Planned)</span></h4>
@@ -1005,11 +1022,11 @@ article { margin-block-end: 1.5rem; }
 </article>
 <article id="setting-virtual_repeat">
 <h4>Repeat previous choices <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_history">
 <h4>Response to public results <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_balance_fraction">
 <h4>Maximum fraction of balance <span class="planned">(Planned)</span></h4>
@@ -1017,19 +1034,19 @@ article { margin-block-end: 1.5rem; }
 </article>
 <article id="setting-virtual_max_bets">
 <h4>Maximum selections per race <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_min_odds">
 <h4>Minimum preferred odds <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_max_odds">
 <h4>Maximum preferred odds <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 <article id="setting-virtual_reset_style">
 <h4>Restore selected style defaults <span class="planned">(Planned)</span></h4>
-<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual player styles.</p>
+<p>Planned. This control is disabled and does nothing in this release. Use the working numbered-style editor on Virtual Players.</p>
 </article>
 </section>
 <section><h3>Working numbered-style controls</h3>

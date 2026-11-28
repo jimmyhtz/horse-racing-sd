@@ -66,6 +66,8 @@ var _logged_settings := {}
 var _diagnostic_warning := false
 
 func attach_diagnostics() -> void:
+	reload_from.clear()
+	session.credits_adjusted.connect(func(index,before,_after): reload_from[index]=before)
 	diagnostics.begin(session.game_id)
 	session.diagnostic_event.connect(diagnostics.record)
 	diagnostics.record("session_opened",{"session":session.export_data(),"settings":preferences.export_data()})
@@ -107,7 +109,7 @@ func watch_control(node: Node) -> void:
 func game_file_action(operation: String) -> void:
 	if session.phase in ["RACING","RESULTS"]: return
 	if operation=="New Game":
-		settings_panel.confirm_action("Start a new game using the current settings? The current game will be saved first. Player names, images, PINs, active seats and virtual styles are kept. Each player starts with 100 credits; wagers, results and card rotation start fresh.",start_new_game)
+		settings_panel.confirm_action("Start a new game using the current settings? The current game will be saved first. Names, images, PINs, seats and styles are kept. Human players start with 100 credits; full virtual players use their configured starting credits. Wagers, results and card rotation start fresh.",start_new_game)
 		return
 	if operation=="Load Game":
 		var library_panel:=preload("res://ui/saved_games.gd").new()
@@ -257,7 +259,7 @@ func _ready() -> void:
 	top.add_child(header)
 	top.add_child(button("Settings  F8",show_settings))
 	top.add_child(button("Help  F1",func(): show_help()))
-	version_label = label("SD MODE\nVersion 0.22.0",14)
+	version_label = label("SD MODE\nVersion 0.23.0",14)
 	top.add_child(version_label)
 	clock_label = label("",14)
 	top.add_child(clock_label)
@@ -397,10 +399,12 @@ func toggle_player_out(index: int) -> void:
 func cycle_virtual(index: int) -> void:
 	if blocked or display_phase!="BETTING": return
 	var was_active: bool=flow.active_player==index
+	var previous_screen: String=flow.screen
+	var previous_player: int=flow.active_player
 	if not flow.cycle_virtual(index): message.text=flow.error; return
 	inactivity=0.0
 	save_state()
-	if not was_active and body.get_child_count()>0 and body.get_child(0).has_method("refresh_right"):
+	if not was_active and flow.screen==previous_screen and flow.active_player==previous_player and body.get_child_count()>0 and body.get_child(0).has_method("refresh_right"):
 		body.get_child(0).call_deferred("refresh_right")
 	else: call_deferred("refresh_betting")
 
@@ -796,6 +800,7 @@ func open_protected_console(rtp: bool, authorized_pin: String) -> void:
 			var before: int = session.available(index)
 			if session.adjust_balance(index,int(amount.value),operation.get_item_text(operation.selected),pin.text):
 				reload_from[index] = before
+				flow.after_reload(index)
 				act(true)
 				dialog.hide()
 				dialog.queue_free()
